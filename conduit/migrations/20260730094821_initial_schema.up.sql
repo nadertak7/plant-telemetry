@@ -19,9 +19,9 @@ CREATE UNIQUE INDEX ux_sensor_topic
 CREATE TABLE plant (
     id SERIAL PRIMARY KEY,
     display_name TEXT NOT NULL,
-    lower_threshold_perc SMALLINT NOT NULL,
-    warning_threshold_perc SMALLINT NOT NULL,
-    upper_threshold_perc SMALLINT NOT NULL,
+    lower_threshold_perc DOUBLE PRECISION NOT NULL,
+    warning_threshold_perc DOUBLE PRECISION NOT NULL,
+    upper_threshold_perc DOUBLE PRECISION NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     archived_at TIMESTAMPTZ,

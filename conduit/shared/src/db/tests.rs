@@ -25,23 +25,23 @@ fn validate_database_error<T: std::fmt::Debug>(
 }
 
 #[rstest]
-#[case::happy_path_1(20, 30, 40, ExpectedResult::Success)]
-#[case::happy_path_2(0, 50, 100, ExpectedResult::Success)]
+#[case::happy_path_1(20.0, 30.0, 40.0, ExpectedResult::Success)]
+#[case::happy_path_2(0.0, 50.0, 100.0, ExpectedResult::Success)]
 // Upper threshold out of bounds (greater than 100).
-#[case::adc_perc_above_upper_bound(50, 70, 101, ExpectedResult::ConstraintFailure)]
+#[case::adc_perc_above_upper_bound(50.0, 70.0, 101.0, ExpectedResult::ConstraintFailure)]
 // Lower threshold out of bounds (less than 0).
-#[case::adc_perc_below_lower_bound(-1, 70, 90, ExpectedResult::ConstraintFailure)]
+#[case::adc_perc_below_lower_bound(-1.0, 70.0, 90.0, ExpectedResult::ConstraintFailure)]
 // Thresholds in incorrect order - highest to lowest.
-#[case::adc_percs_in_incorrect_order_1(90, 70, 50, ExpectedResult::ConstraintFailure)]
+#[case::adc_percs_in_incorrect_order_1(90.0, 70.0, 50.0, ExpectedResult::ConstraintFailure)]
 // Thresholds in partially incorrect order - warning adc is lower than lower adc.
-#[case::adc_percs_in_incorrect_order_2(40, 30, 50, ExpectedResult::ConstraintFailure)]
+#[case::adc_percs_in_incorrect_order_2(40.0, 30.0, 50.0, ExpectedResult::ConstraintFailure)]
 // All thresholds must be unique.
-#[case::adc_percs_must_be_unique(40, 40, 50, ExpectedResult::ConstraintFailure)]
+#[case::adc_percs_must_be_unique(40.0, 40.0, 50.0, ExpectedResult::ConstraintFailure)]
 #[sqlx::test(migrator = "MIGRATOR")]
 async fn test_lower_warning_upper_adc_thresholds_must_be_sequential(
-    #[case] lower_threshold_perc: i16,
-    #[case] warning_threshold_perc: i16,
-    #[case] upper_threshold_perc: i16,
+    #[case] lower_threshold_perc: f64,
+    #[case] warning_threshold_perc: f64,
+    #[case] upper_threshold_perc: f64,
     #[case] expected_result: ExpectedResult,
     #[ignore] pool: PgPool,
 ) {
