@@ -36,6 +36,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    restart: unless-stopped
 
   consumer:
     container_name: consumer
@@ -87,6 +88,6 @@ secrets:
   betterstack_auth_token:
     file: ./secrets/betterstack_auth_token
   postgres_appuser_password:
-    file: ./secrets/postgres_super_password
+    file: ./secrets/postgres_appuser_password
   postgres_appuser_username:
-    file: ./secrets/postgres_super_username
+    file: ./secrets/postgres_appuser_username
