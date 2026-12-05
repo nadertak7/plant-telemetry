@@ -57,6 +57,20 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  api:
+    container_name: api
+    build:
+      context: ./conduit
+      args:
+        PACKAGE_NAME: "api"
+    secrets:
+      - postgres_database_url
+    depends_on:
+      - consumer
+    ports:
+      - "6767:6767"
+    restart: unless-stopped
+
   vector:
     image: timberio/vector:latest-alpine
     container_name: vector
