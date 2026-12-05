@@ -23,10 +23,19 @@ services:
     secrets:
       - postgres_super_username
       - postgres_super_password
+      - postgres_appuser_username
+      - postgres_appuser_password
     ports:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres_healthcheck.sh:/postgres_healthcheck.sh:ro
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/postgres_healthcheck.sh"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   consumer:
@@ -42,8 +51,10 @@ services:
       - mqtt_username
       - mqtt_password
     depends_on:
-      - database
-      - broker
+      broker:
+        condition: service_started
+      database:
+        condition: service_healthy
     restart: unless-stopped
 
   vector:
@@ -55,10 +66,8 @@ services:
     secrets:
       - betterstack_auth_token
     ports:
-      - '8686:8686'
+      - "8686:8686"
     command: ["-c", "/etc/vector/vector.yaml"]
-    depends_on:
-      - consumer
     restart: unless-stopped
 
 volumes:
@@ -78,3 +87,7 @@ secrets:
     file: ./secrets/postgres_database_url
   betterstack_auth_token:
     file: ./secrets/betterstack_auth_token
+  postgres_appuser_password:
+    file: ./secrets/postgres_appuser_password
+  postgres_appuser_username:
+    file: ./secrets/postgres_appuser_username
