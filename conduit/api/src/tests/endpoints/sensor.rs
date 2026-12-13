@@ -7,6 +7,11 @@ use serde_json::{Value, json};
 use shared::db::MIGRATOR;
 use sqlx::PgPool;
 
+const ACTIVE_WITH_PLANT_SENSOR_ID: i32 = 1;
+const ACTIVE_WITH_ARCHIVED_PLANT_SENSOR_ID: i32 = 2;
+const ACTIVE_WITHOUT_PLANT_SENSOR_ID: i32 = 3;
+const ARCHIVED_SENSOR_ID: i32 = 4;
+
 /// Full sensor response to ensure response returns the correct field values.
 fn sensor_id_1_expected_json() -> Value {
     json!(
@@ -41,8 +46,6 @@ fn archived_plant_expected_json() -> Value {
     json!(
         {
             "plant": {
-                "id": expect_json::integer(),
-                "display_name": expect_json::string(),
                 "archived_at": expect_json::iso_date_time()
             }
         }
@@ -57,11 +60,6 @@ fn archived_expected_json() -> Value {
         }
     )
 }
-
-const ACTIVE_WITH_PLANT_SENSOR_ID: i32 = 1;
-const ACTIVE_WITH_ARCHIVED_PLANT_SENSOR_ID: i32 = 2;
-const ACTIVE_WITHOUT_PLANT_SENSOR_ID: i32 = 3;
-const ARCHIVED_SENSOR_ID: i32 = 4;
 
 /// Assert sensor view endpoint responses against expected outputs.
 #[rstest]

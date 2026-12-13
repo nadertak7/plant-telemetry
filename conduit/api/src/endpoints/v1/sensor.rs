@@ -1,10 +1,9 @@
-use std::sync::Arc;
-
 use axum::Json;
 use axum::extract;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::{Router, routing::get};
+use std::sync::Arc;
 
 use crate::AppState;
 use crate::dao;
@@ -30,7 +29,7 @@ async fn read(
     Ok(Json(sensor.into()))
 }
 
-/// List sensors that match the given parameters.
+/// List sensors matching the given parameters.
 async fn list(
     Query(params): Query<SensorListParameters>,
     State(state): State<Arc<AppState>>,
