@@ -72,6 +72,7 @@ struct TestPlantListItem {
 #[case::active(json!({"archived": false}), vec![1, 3])]
 #[case::archived(json!({"archived": true}), vec![2, 4])]
 #[case::name_full_match(json!({"name": "Active Plant (with telemetry)"}), vec![3])]
+#[case::name_case_insenitive_match(json!({"name": "ACTIVE Plant (with telemetry)"}), vec![3])]
 #[case::name_partial_match(json!({"name": "Plant (with"}), vec![3, 4])]
 #[case::name_gibberish(json!({"name": "abcdefg"}), vec![])]
 #[case::combined_filters(json!({"name": "telemetry", "archived": true}), vec![4])]

@@ -47,7 +47,7 @@ pub async fn get_sensor_list(
     query_base.push(" WHERE TRUE");
     if let Some(topic) = parameters.topic {
         query_base
-            .push(" AND topic LIKE ")
+            .push(" AND topic ILIKE ")
             .push_bind(format!("%{}%", topic));
     };
     if let Some(archived) = parameters.archived {

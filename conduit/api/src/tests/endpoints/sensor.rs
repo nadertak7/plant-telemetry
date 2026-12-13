@@ -94,6 +94,7 @@ struct TestSensorListItem {
 #[case::active(json!({"archived": false}), vec![1, 2, 3])]
 #[case::archived(json!({"archived": true}), vec![4])]
 #[case::topic_full_match(json!({"topic": "sensor/active_without_plant"}), vec![3])]
+#[case::topic_case_insensitive_match(json!({"topic": "SENSOR/active_without_plant"}), vec![3])]
 #[case::topic_partial_match(json!({"topic": "sor/act"}), vec![1, 2, 3])]
 #[case::topic_gibberish(json!({"topic": "abcdefg"}), vec![])]
 #[case::combined_filters(json!({"topic": "archived", "archived": false}), vec![2])]

@@ -55,7 +55,7 @@ pub async fn get_plant_list(
     query_base.push(" WHERE TRUE");
     if let Some(name) = parameters.name {
         query_base
-            .push(" AND plant.display_name LIKE ")
+            .push(" AND plant.display_name ILIKE ")
             .push_bind(format!("%{}%", name));
     }
     if let Some(archived) = parameters.archived {
