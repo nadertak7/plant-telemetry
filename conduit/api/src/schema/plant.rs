@@ -73,7 +73,7 @@ impl From<PlantRecord> for PlantRead {
         ) {
             Some(PlantLastReading {
                 recorded_at,
-                adc: adc,
+                adc,
                 moisture_perc,
                 status: PlantMoistureStatus::from_moisture_perc(
                     moisture_perc,

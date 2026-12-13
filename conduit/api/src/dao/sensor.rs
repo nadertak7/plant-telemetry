@@ -30,7 +30,7 @@ fn query_base() -> QueryBuilder<Postgres> {
             ) "telemetry_last_active_at",
             plant.id "plant_id",
             plant.display_name "plant_display_name",
-            plant.archived_at "plant_archived_at"
+            plant.archived_at "plant_archived_at",
         FROM
             sensor
         LEFT JOIN
@@ -42,12 +42,12 @@ fn query_base() -> QueryBuilder<Postgres> {
 
 pub async fn get_sensor_by_id(id: i32, db: &PgPool) -> Result<Option<SensorRecord>, sqlx::Error> {
     let mut query_base = query_base();
-    Ok(query_base
+    query_base
         .push(" WHERE sensor.id = ")
         .push_bind(id)
         .build_query_as::<SensorRecord>()
         .fetch_optional(db)
-        .await?)
+        .await
 }
 
 pub async fn get_sensor_list(
@@ -68,10 +68,10 @@ pub async fn get_sensor_list(
             query_base.push(" AND sensor.archived_at IS NOT NULL");
         }
     }
-    Ok(query_base
+    query_base
         .build_query_as::<SensorRecord>()
         .fetch_all(db)
-        .await?)
+        .await
 }
 
 fn handle_mutate_result<T>(

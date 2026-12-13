@@ -39,12 +39,12 @@ fn query_base() -> QueryBuilder<Postgres> {
 
 pub async fn get_plant_by_id(id: i32, db: &PgPool) -> Result<Option<PlantRecord>, sqlx::Error> {
     let mut query_base = query_base();
-    Ok(query_base
+    query_base
         .push(" WHERE plant.id = ")
         .push_bind(id)
         .build_query_as::<PlantRecord>()
         .fetch_optional(db)
-        .await?)
+        .await
 }
 
 pub async fn get_plant_list(
@@ -65,8 +65,8 @@ pub async fn get_plant_list(
             query_base.push(" AND plant.archived_at IS NOT NULL ");
         }
     }
-    Ok(query_base
+    query_base
         .build_query_as::<PlantRecord>()
         .fetch_all(db)
-        .await?)
+        .await
 }

@@ -56,11 +56,9 @@ impl From<SensorRecord> for SensorRead {
         } else {
             None
         };
-        let telemetry = if let Some(last_active_at) = row.telemetry_last_active_at {
-            Some(SensorTelemetry { last_active_at })
-        } else {
-            None
-        };
+        let telemetry = row
+            .telemetry_last_active_at
+            .map(|last_active_at| SensorTelemetry { last_active_at });
         SensorRead {
             id: row.id,
             topic: row.topic,
