@@ -6,7 +6,7 @@
       {
         "ordinal": 0,
         "name": "lower_threshold_perc",
-        "type_info": "Int2",
+        "type_info": "Float8",
         "origin": {
           "Table": {
             "table": "plant",
@@ -17,7 +17,7 @@
       {
         "ordinal": 1,
         "name": "warning_threshold_perc",
-        "type_info": "Int2",
+        "type_info": "Float8",
         "origin": {
           "Table": {
             "table": "plant",
@@ -28,7 +28,7 @@
       {
         "ordinal": 2,
         "name": "upper_threshold_perc",
-        "type_info": "Int2",
+        "type_info": "Float8",
         "origin": {
           "Table": {
             "table": "plant",
@@ -39,9 +39,9 @@
     ],
     "parameters": {
       "Left": [
-        "Int2",
-        "Int2",
-        "Int2"
+        "Float8",
+        "Float8",
+        "Float8"
       ]
     },
     "nullable": [
