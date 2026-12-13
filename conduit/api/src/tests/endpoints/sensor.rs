@@ -22,12 +22,14 @@ fn sensor_id_1_expected_json() -> Value {
             "created_at": expect_json::iso_date_time(),
             "updated_at": expect_json::iso_date_time(),
             "archived_at": null,
-            "last_active_at": null,
             "plant": {
                 "id": 1,
                 "display_name": "Active Plant",
                 "archived_at": null
             },
+            "telemetry": {
+                "last_active_at": "1970-01-02T00:00:00Z"
+            }
         }
     )
 }
@@ -70,7 +72,7 @@ fn archived_expected_json() -> Value {
 )]
 #[case::active_without_plant(ACTIVE_WITHOUT_PLANT_SENSOR_ID, no_plant_expected_json())]
 #[case::archived(ARCHIVED_SENSOR_ID, archived_expected_json())]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor"))]
+#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor", "plant_telemetry"))]
 async fn test_view_sensor(#[case] id: i32, #[case] expected_json: Value, #[ignore] pool: PgPool) {
     let response = common::server(pool)
         .get(&format!("/v1/sensor/{}", id))

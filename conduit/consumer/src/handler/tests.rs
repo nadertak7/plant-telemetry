@@ -23,7 +23,6 @@ struct ActualTelemetryRecord {
     adc: i32,
     moisture_perc: f64,
     recorded_at: DateTime<Utc>,
-    last_active_at: Option<DateTime<Utc>>,
 }
 
 #[rstest]
@@ -110,15 +109,19 @@ async fn test_try_handle_message(
                 SELECT
                     plant_telemetry.adc,
                     plant_telemetry.moisture_perc,
-                    plant_telemetry.recorded_at,
-                    sensor.last_active_at
+                    plant_telemetry.recorded_at
                 FROM
                     plant_telemetry
-                INNER JOIN
-                    sensor
-                    ON plant_telemetry.sensor_id = sensor.id
                 WHERE
-                    sensor.topic = $1
+                    EXISTS (
+                        SELECT
+                            1
+                        FROM
+                            sensor
+                        WHERE
+                            sensor.id = plant_telemetry.sensor_id
+                            AND sensor.topic = $1
+                    )
                 "#,
                 topic
             )
@@ -129,7 +132,6 @@ async fn test_try_handle_message(
             assert_eq!(expected_adc, record.adc);
             assert_eq!(expected_moisture_perc, record.moisture_perc);
             assert_eq!(expected_recorded_at, record.recorded_at.timestamp());
-            assert!(record.last_active_at.is_some());
         }
         ExpectedResult::PayloadParseError => {
             assert!(

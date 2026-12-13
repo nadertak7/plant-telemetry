@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n                SELECT\n                    plant_telemetry.adc,\n                    plant_telemetry.moisture_perc,\n                    plant_telemetry.recorded_at,\n                    sensor.last_active_at\n                FROM\n                    plant_telemetry\n                INNER JOIN\n                    sensor\n                    ON plant_telemetry.sensor_id = sensor.id\n                WHERE\n                    sensor.topic = $1\n                ",
+  "query": "\n                SELECT\n                    plant_telemetry.adc,\n                    plant_telemetry.moisture_perc,\n                    plant_telemetry.recorded_at\n                FROM\n                    plant_telemetry\n                WHERE\n                    EXISTS (\n                        SELECT\n                            1\n                        FROM\n                            sensor\n                        WHERE\n                            sensor.id = plant_telemetry.sensor_id\n                            AND sensor.topic = $1\n                    )\n                ",
   "describe": {
     "columns": [
       {
@@ -35,17 +35,6 @@
             "name": "recorded_at"
           }
         }
-      },
-      {
-        "ordinal": 3,
-        "name": "last_active_at",
-        "type_info": "Timestamptz",
-        "origin": {
-          "Table": {
-            "table": "sensor",
-            "name": "last_active_at"
-          }
-        }
       }
     ],
     "parameters": {
@@ -56,9 +45,8 @@
     "nullable": [
       false,
       false,
-      false,
-      true
+      false
     ]
   },
-  "hash": "746675311b3bffb6af5d3859a20ac58514d58361938612bf74ddc9d096f6d4eb"
+  "hash": "7b43569eb3b8793095d81ad19783611488413eec80c6fb9c65d201f1c2a64aca"
 }

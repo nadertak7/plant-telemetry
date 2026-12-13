@@ -11,15 +11,26 @@ fn query_base() -> QueryBuilder<Postgres> {
         SELECT
             sensor.id,
             sensor.topic,
-            plant.id "plant_id",
-            plant.display_name "plant_display_name",
-            plant.archived_at "plant_archived_at",
             sensor.dry_adc,
             sensor.wet_adc,
             sensor.created_at,
             sensor.updated_at,
-            sensor.archived_at "sensor_archived_at",
-            sensor.last_active_at
+            sensor.archived_at,
+            (
+                SELECT
+                    plant_telemetry.recorded_at
+                FROM
+                    plant_telemetry
+                WHERE
+                    plant_telemetry.sensor_id = sensor.id
+                ORDER BY
+                    plant_telemetry.recorded_at DESC
+                LIMIT
+                    1
+            ) "telemetry_last_active_at",
+            plant.id "plant_id",
+            plant.display_name "plant_display_name",
+            plant.archived_at "plant_archived_at"
         FROM
             sensor
         LEFT JOIN
