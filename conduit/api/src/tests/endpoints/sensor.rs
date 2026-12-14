@@ -203,7 +203,6 @@ async fn test_update_sensor(
         .await;
 
     response.assert_status(expected_status_code);
-
     if response.status_code() == StatusCode::OK {
         response.assert_json_contains(&body);
     } else {

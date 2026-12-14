@@ -105,3 +105,21 @@ pub struct PlantListParameters {
     pub name: Option<String>,
     pub archived: Option<bool>,
 }
+
+#[derive(Deserialize)]
+pub struct PlantCreate {
+    pub display_name: String,
+    pub lower_threshold_perc: f64,
+    pub warning_threshold_perc: f64,
+    pub upper_threshold_perc: f64,
+}
+
+#[derive(Deserialize)]
+pub struct PlantUpdate {
+    pub display_name: String,
+    pub lower_threshold_perc: f64,
+    pub warning_threshold_perc: f64,
+    pub upper_threshold_perc: f64,
+    #[serde(default)]
+    pub archived: bool,
+}

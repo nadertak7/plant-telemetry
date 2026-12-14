@@ -1,6 +1,9 @@
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
-use crate::schema::plant::{PlantListParameters, PlantRecord};
+use crate::{
+    error::plant::PlantMutateError,
+    schema::plant::{PlantCreate, PlantListParameters, PlantRecord, PlantUpdate},
+};
 
 fn query_base() -> QueryBuilder<Postgres> {
     QueryBuilder::new(
@@ -69,4 +72,87 @@ pub async fn get_plant_list(
         .build_query_as::<PlantRecord>()
         .fetch_all(db)
         .await
+}
+
+fn handle_mutate_result<T>(result: Result<T, sqlx::Error>) -> Result<T, PlantMutateError> {
+    match result {
+        Ok(v) => Ok(v),
+        Err(e) => {
+            if let Some(db_error) = e.as_database_error()
+                && db_error.constraint() == Some("ck_plant_lower_warning_upper_threshold_perc")
+            {
+                return Err(PlantMutateError::InvalidThreshold);
+            };
+            Err(PlantMutateError::Database(e))
+        }
+    }
+}
+
+pub async fn create_plant(
+    payload: &PlantCreate,
+    db: &PgPool,
+) -> Result<PlantRecord, PlantMutateError> {
+    let result = sqlx::query_scalar!(
+        r#"
+        INSERT INTO
+            plant
+            (display_name, lower_threshold_perc, warning_threshold_perc, upper_threshold_perc)
+        VALUES
+            ($1, $2, $3, $4)
+        RETURNING
+            id
+        "#,
+        payload.display_name,
+        payload.lower_threshold_perc,
+        payload.warning_threshold_perc,
+        payload.upper_threshold_perc
+    )
+    .fetch_one(db)
+    .await;
+    let id = handle_mutate_result(result)?;
+    get_plant_by_id(id, db)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound.into())
+}
+
+pub async fn update_plant(
+    payload: &PlantUpdate,
+    db: &PgPool,
+    id: i32,
+) -> Result<PlantRecord, PlantMutateError> {
+    let result = sqlx::query!(
+        r#"
+        UPDATE
+            plant
+        SET
+            display_name = $2,
+            lower_threshold_perc = $3,
+            warning_threshold_perc = $4,
+            upper_threshold_perc = $5,
+            updated_at = NOW(),
+            archived_at = CASE
+                WHEN $6
+                THEN COALESCE(archived_at, NOW())
+                ELSE NULL
+            END
+            WHERE
+                id = $1
+                AND (archived_at IS NULL OR NOT $6)
+        "#,
+        id,
+        payload.display_name,
+        payload.lower_threshold_perc,
+        payload.warning_threshold_perc,
+        payload.upper_threshold_perc,
+        payload.archived
+    )
+    .execute(db)
+    .await;
+    let result = handle_mutate_result(result)?;
+    if result.rows_affected() == 0 {
+        return Err(PlantMutateError::PlantNotFound { id });
+    }
+    get_plant_by_id(id, db)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound.into())
 }

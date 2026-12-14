@@ -4,8 +4,9 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::error::sensor::SensorMutateError;
+use crate::error::{plant::PlantMutateError, sensor::SensorMutateError};
 
+pub mod plant;
 pub mod sensor;
 
 pub enum AppError {
@@ -51,6 +52,16 @@ impl From<SensorMutateError> for AppError {
             }
             SensorMutateError::SensorNotFound { .. } => AppError::NotFound(err.to_string()),
             SensorMutateError::Database(_) => AppError::Internal(err.to_string()),
+        }
+    }
+}
+
+impl From<PlantMutateError> for AppError {
+    fn from(err: PlantMutateError) -> Self {
+        match err {
+            PlantMutateError::PlantNotFound { .. } => AppError::NotFound(err.to_string()),
+            PlantMutateError::InvalidThreshold => AppError::Unprocessable(err.to_string()),
+            PlantMutateError::Database(_) => AppError::Internal(err.to_string()),
         }
     }
 }
