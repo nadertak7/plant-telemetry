@@ -33,10 +33,6 @@ CREATE TABLE plant (
         )
 );
 
-CREATE UNIQUE INDEX ux_plant_display_name
-    ON plant(display_name)
-    WHERE archived_at IS NULL;
-
 ALTER TABLE sensor
     ADD CONSTRAINT fk_sensor_plant
     FOREIGN KEY (plant_id) REFERENCES plant(id)

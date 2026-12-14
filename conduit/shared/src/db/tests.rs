@@ -156,32 +156,6 @@ async fn test_active_sensor_topic_must_be_unique(pool: PgPool) {
     validate_database_error(result, ErrorKind::UniqueViolation, "ux_sensor_topic");
 }
 
-#[sqlx::test(migrator = "MIGRATOR")]
-async fn test_active_plant_display_name_must_be_unique(pool: PgPool) {
-    let result = sqlx::query!(r#"
-        INSERT INTO
-            plant
-            (id, display_name, lower_threshold_perc, warning_threshold_perc, upper_threshold_perc, archived_at)
-        VALUES
-            (1, 'plant', 30, 40, 50, NULL),
-            (2, 'plant', 30, 40, 50, '1970-01-01')
-        "#).execute(&pool).await;
-
-    let query_result =
-        result.expect("An active and archived plant with the same display name should coexist.");
-    assert_eq!(query_result.rows_affected(), 2);
-
-    let result = sqlx::query(r#"
-        INSERT INTO
-            plant
-            (id, display_name, lower_threshold_perc, warning_threshold_perc, upper_threshold_perc, archived_at)
-        VALUES
-            (3, 'plant', 30, 40, 50, NULL)
-        "#).execute(&pool).await;
-
-    validate_database_error(result, ErrorKind::UniqueViolation, "ux_plant_display_name");
-}
-
 #[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor"))]
 async fn test_plant_telemetry_sensor_recorded_at_must_be_unique(pool: PgPool) {
     let result = sqlx::query!(
