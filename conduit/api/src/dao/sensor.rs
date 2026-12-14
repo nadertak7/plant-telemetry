@@ -30,7 +30,7 @@ fn query_base() -> QueryBuilder<Postgres> {
             ) "telemetry_last_active_at",
             plant.id "plant_id",
             plant.display_name "plant_display_name",
-            plant.archived_at "plant_archived_at",
+            plant.archived_at "plant_archived_at"
         FROM
             sensor
         LEFT JOIN
