@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use shared::db::MIGRATOR;
 use sqlx::PgPool;
 
-use crate::tests::endpoints::common;
+use crate::tests::endpoints::common::{self, assert_json_contains_code};
 
 const PLANT_ID: i32 = 1;
 
@@ -66,14 +66,14 @@ async fn test_get_plant_telemetry_parameters(
 }
 
 #[rstest]
-#[case::invalid_sort_by_enum_value(json!({"order_by": "NotAValue"}), StatusCode::BAD_REQUEST)]
-#[case::invalid_sort_by_type(json!({"order_by": 1}), StatusCode::BAD_REQUEST)]
-#[case::invalid_from_type(json!({"from": 1}), StatusCode::BAD_REQUEST)]
-#[case::invalid_to_type(json!({"to": 1}), StatusCode::BAD_REQUEST)]
-#[case::date_range_too_large(json!({"from": "1970-01-01T00:00:00Z", "to": "1970-01-07T00:00:00Z"}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::date_range_invalid_order(json!({"from": "1970-01-02T00:00:00Z", "to": "1970-01-01T00:00:00Z"}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::date_range_invalid_order_only_to(json!({"to": Utc::now() - TimeDelta::days(6)}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::date_range_too_large_only_from(json!({"from": Utc::now() - TimeDelta::days(6)}), StatusCode::UNPROCESSABLE_ENTITY)]
+#[case::invalid_sort_by_enum_value(json!({"order_by": "NotAValue"}), StatusCode::BAD_REQUEST, None)]
+#[case::invalid_sort_by_type(json!({"order_by": 1}), StatusCode::BAD_REQUEST, None)]
+#[case::invalid_from_type(json!({"from": 1}), StatusCode::BAD_REQUEST, None)]
+#[case::invalid_to_type(json!({"to": 1}), StatusCode::BAD_REQUEST, None)]
+#[case::date_range_too_large(json!({"from": "1970-01-01T00:00:00Z", "to": "1970-01-07T00:00:00Z"}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_date_range"))]
+#[case::date_range_invalid_order(json!({"from": "1970-01-02T00:00:00Z", "to": "1970-01-01T00:00:00Z"}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_date_order"))]
+#[case::date_range_invalid_order_only_to(json!({"to": Utc::now() - TimeDelta::days(6)}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_date_order"))]
+#[case::date_range_too_large_only_from(json!({"from": Utc::now() - TimeDelta::days(6)}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_date_range"))]
 #[sqlx::test(
     migrator = "MIGRATOR",
     fixtures(path = "fixtures/contained", scripts("plant_telemetry"))
@@ -81,6 +81,7 @@ async fn test_get_plant_telemetry_parameters(
 async fn test_get_plant_telemetry_invalid_parameters(
     #[case] params: Value,
     #[case] expected_status_code: StatusCode,
+    #[case] expected_code: Option<&str>,
     #[ignore] pool: PgPool,
 ) {
     let response = common::server(pool)
@@ -89,12 +90,16 @@ async fn test_get_plant_telemetry_invalid_parameters(
         .await;
 
     response.assert_status(expected_status_code);
+    if let Some(code) = expected_code {
+        assert_json_contains_code(&response, code);
+    }
 }
 
 #[rstest]
 #[sqlx::test(migrator = "MIGRATOR")]
-async fn test_get_plant_telemetry_nonesistent_plant_id(#[ignore] pool: PgPool) {
+async fn test_get_plant_telemetry_nonexistent_plant_id(#[ignore] pool: PgPool) {
     let response = common::server(pool).get("/v1/plant-telemetry/999").await;
 
     response.assert_status(StatusCode::NOT_FOUND);
+    assert_json_contains_code(&response, "plant_not_found");
 }
