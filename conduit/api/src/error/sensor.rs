@@ -27,7 +27,7 @@ impl From<SensorError> for AppError {
     fn from(err: SensorError) -> Self {
         let (status, code) = match err {
             SensorError::PlantNotFound { .. } => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "unknown_plant")
+                (StatusCode::UNPROCESSABLE_ENTITY, "invalid_plant")
             }
             SensorError::SensorNotFound { .. } | SensorError::SensorNotFoundOrArchived { .. } => {
                 (StatusCode::NOT_FOUND, "sensor_not_found")

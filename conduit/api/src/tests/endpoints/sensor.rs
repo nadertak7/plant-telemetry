@@ -1,4 +1,4 @@
-use crate::tests::endpoints::common;
+use crate::tests::endpoints::common::{self, assert_json_contains_code};
 use axum::http::StatusCode;
 use axum_test::expect_json;
 use rstest::rstest;
@@ -90,6 +90,19 @@ async fn test_view_sensor(#[case] id: i32, #[case] expected_json: Value, #[ignor
         .assert_json_contains(&expected_json);
 }
 
+/// Test that sensor view endpoint returns not found with a non-existent id in its path.
+#[rstest]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant", "sensor",))
+)]
+async fn test_view_sensor_nonexistent_id(#[ignore] pool: PgPool) {
+    let response = common::server(pool).get("/v1/sensor/999").await;
+
+    response.assert_status(StatusCode::NOT_FOUND);
+    assert_json_contains_code(&response, "sensor_not_found");
+}
+
 /// Deserialisable data needed per sensor in [`test_list_sensor`]
 #[derive(Deserialize)]
 struct TestSensorListItem {
@@ -130,13 +143,13 @@ async fn test_list_sensor(
 
 /// Assert sensor create endpoint payloads against expected outputs.
 #[rstest]
-#[case::happy_path_with_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 1 } }), StatusCode::CREATED)]
-#[case::happy_path_without_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100 }), StatusCode::CREATED)]
-#[case::happy_path_with_archived_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 2 } }), StatusCode::CREATED)]
-#[case::invalid_adcs(json!({ "topic": "test", "dry_adc": 100, "wet_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::missing_key(json!({ "topic": "test", "dry_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::wrong_datatype(json!({ "topic": 1, "dry_adc": 500, "wet_adc": 100 }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::non_existent_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 9999 } }), StatusCode::UNPROCESSABLE_ENTITY)]
+#[case::happy_path_with_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 1 } }), StatusCode::CREATED, None)]
+#[case::happy_path_without_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100 }), StatusCode::CREATED, None)]
+#[case::happy_path_with_archived_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 2 } }), StatusCode::CREATED, None)]
+#[case::invalid_adcs(json!({ "topic": "test", "dry_adc": 100, "wet_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_adc"))]
+#[case::missing_key(json!({ "topic": "test", "dry_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY, None)]
+#[case::wrong_datatype(json!({ "topic": 1, "dry_adc": 500, "wet_adc": 100 }), StatusCode::UNPROCESSABLE_ENTITY, None)]
+#[case::non_existent_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 9999 } }), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_plant"))]
 #[sqlx::test(
     migrator = "MIGRATOR",
     fixtures(path = "fixtures/common", scripts("plant"))
@@ -144,6 +157,7 @@ async fn test_list_sensor(
 async fn test_create_sensor(
     #[case] body: Value,
     #[case] expected_status_code: StatusCode,
+    #[case] expected_code: Option<&str>,
     #[ignore] pool: PgPool,
 ) {
     let response = common::server(pool).post("/v1/sensor").json(&body).await;
@@ -151,6 +165,9 @@ async fn test_create_sensor(
     response.assert_status(expected_status_code);
     if expected_status_code == StatusCode::CREATED {
         response.assert_json_contains(&body);
+    }
+    if let Some(code) = expected_code {
+        assert_json_contains_code(&response, code);
     }
 }
 
@@ -169,18 +186,19 @@ async fn test_create_sensor_duplicate_topic(pool: PgPool) {
         .json(&payload)
         .await;
     response.assert_status(StatusCode::CONFLICT);
+    assert_json_contains_code(&response, "duplicate_topic");
 }
 
 /// Assert sensor update endpoint payloads against expected outputs.
 #[rstest]
-#[case::happy_path_no_fields_changed(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 1 } }), StatusCode::OK)]
-#[case::happy_path_all_fields_changed(json!({ "topic": "sensor/update2", "dry_adc": 501, "wet_adc": 101, "plant": { "id": 2 } }), StatusCode::OK)]
-#[case::happy_path_some_fields_changed(json!({ "topic": "sensor/update1", "dry_adc": 501, "wet_adc": 101, "plant": { "id": 1 } }), StatusCode::OK)]
-#[case::happy_path_nullify_plant(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": null }), StatusCode::OK)]
-#[case::invalid_adcs(json!({ "topic": "sensor/update", "dry_adc": 100, "wet_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::missing_key(json!({ "topic": "sensor/update", "dry_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::wrong_datatype(json!({ "topic": 1, "dry_adc": 500, "wet_adc": 100 }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::non_existent_plant(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 9999 } }), StatusCode::UNPROCESSABLE_ENTITY)]
+#[case::happy_path_no_fields_changed(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 1 } }), StatusCode::OK, None)]
+#[case::happy_path_all_fields_changed(json!({ "topic": "sensor/update2", "dry_adc": 501, "wet_adc": 101, "plant": { "id": 2 } }), StatusCode::OK, None)]
+#[case::happy_path_some_fields_changed(json!({ "topic": "sensor/update1", "dry_adc": 501, "wet_adc": 101, "plant": { "id": 1 } }), StatusCode::OK, None)]
+#[case::happy_path_nullify_plant(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": null }), StatusCode::OK, None)]
+#[case::invalid_adcs(json!({ "topic": "sensor/update", "dry_adc": 100, "wet_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_adc"))]
+#[case::missing_key(json!({ "topic": "sensor/update", "dry_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY, None)]
+#[case::wrong_datatype(json!({ "topic": 1, "dry_adc": 500, "wet_adc": 100 }), StatusCode::UNPROCESSABLE_ENTITY, None)]
+#[case::non_existent_plant(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 9999 } }), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_plant"))]
 #[sqlx::test(
     migrator = "MIGRATOR",
     fixtures(path = "fixtures/common", scripts("plant"))
@@ -188,6 +206,7 @@ async fn test_create_sensor_duplicate_topic(pool: PgPool) {
 async fn test_update_sensor(
     #[case] body: Value,
     #[case] expected_status_code: StatusCode,
+    #[case] expected_code: Option<&str>,
     #[ignore] pool: PgPool,
 ) -> Result<(), sqlx::Error> {
     let existing_topic = "sensor/update";
@@ -218,6 +237,9 @@ async fn test_update_sensor(
         .await;
 
     response.assert_status(expected_status_code);
+    if let Some(code) = expected_code {
+        assert_json_contains_code(&response, code);
+    }
     if response.status_code() == StatusCode::OK {
         response.assert_json_contains(&body);
     } else {
@@ -254,6 +276,7 @@ async fn test_update_sensor_nonexistent_sensor_id(pool: PgPool) {
         .await;
 
     response.assert_status(StatusCode::NOT_FOUND);
+    assert_json_contains_code(&response, "sensor_not_found");
 }
 
 /// Ensure that updating a sensor with another sensor's topic returns a conflict error.
@@ -268,6 +291,7 @@ async fn test_update_sensor_with_existing_topic(pool: PgPool) {
         .await;
 
     response.assert_status(StatusCode::CONFLICT);
+    assert_json_contains_code(&response, "duplicate_topic");
 }
 
 /// Ensure that the archive status of a sensor is changed when updated.
@@ -298,5 +322,8 @@ async fn test_update_sensor_archive_status(
         } else {
             response.assert_json_contains(&json!({ "archived_at": null }));
         }
+    }
+    if expected_status_code == StatusCode::NOT_FOUND {
+        assert_json_contains_code(&response, "sensor_not_found");
     }
 }
