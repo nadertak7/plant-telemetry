@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use shared::db::MIGRATOR;
 use sqlx::PgPool;
 
-use crate::tests::endpoints::common;
+use crate::tests::endpoints::common::{self, assert_json_contains_code};
 
 const ACTIVE_PLANT_ID: i32 = 1;
 const ARCHIVED_PLANT_ID: i32 = 2;
@@ -67,6 +67,19 @@ async fn test_view_plant(#[case] id: i32, #[case] expected_json: Value, #[ignore
         .assert_json_contains(&expected_json);
 }
 
+/// Test that plant view endpoint returns not found with a non-existent id in its path.
+#[rstest]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant", "sensor"))
+)]
+async fn test_view_plant_nonexistent_id(#[ignore] pool: PgPool) {
+    let response = common::server(pool).get("/v1/plant/999").await;
+
+    response.assert_status(StatusCode::NOT_FOUND);
+    assert_json_contains_code(&response, "plant_not_found");
+}
+
 /// Deserialisable data needed per plant in [`test_list_plant`]
 #[derive(Deserialize)]
 struct TestPlantListItem {
@@ -110,16 +123,17 @@ async fn test_list_plant(
 
 /// Assert plant create endpoint payloads against expected outputs.
 #[rstest]
-#[case::happy_path(json!({"display_name": "A plant", "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::CREATED)]
-#[case::moisture_threshold_greater_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": 101.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::moisture_threshold_lower_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": -1.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::moisture_threshold_incorrect_order(json!({"display_name": "A plant", "lower_threshold_perc": 50.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 30.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::missing_key(json!({"lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::wrong_datatype(json!({"display_name": 1, "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
+#[case::happy_path(json!({"display_name": "A plant", "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::CREATED, None)]
+#[case::moisture_threshold_greater_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": 101.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_threshold"))]
+#[case::moisture_threshold_lower_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": -1.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_threshold"))]
+#[case::moisture_threshold_incorrect_order(json!({"display_name": "A plant", "lower_threshold_perc": 50.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 30.0}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_threshold"))]
+#[case::missing_key(json!({"lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, None)]
+#[case::wrong_datatype(json!({"display_name": 1, "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, None)]
 #[sqlx::test(migrator = "MIGRATOR")]
 async fn test_create_plant(
     #[case] body: Value,
     #[case] expected_status_code: StatusCode,
+    #[case] expected_code: Option<&str>,
     #[ignore] pool: PgPool,
 ) {
     let response = common::server(pool).post("/v1/plant").json(&body).await;
@@ -128,22 +142,26 @@ async fn test_create_plant(
     if expected_status_code == StatusCode::CREATED {
         response.assert_json_contains(&body);
     }
+    if let Some(code) = expected_code {
+        assert_json_contains_code(&response, code);
+    }
 }
 
 /// Assert plant update endpoint payloads against expected outputs.
 #[rstest]
-#[case::happy_path_no_fields_changed(json!({"display_name": "A plant", "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::OK)]
-#[case::happy_path_all_fields_changed(json!({"display_name": "A plant 2", "lower_threshold_perc": 31.0, "warning_threshold_perc": 41.0, "upper_threshold_perc": 51.0}), StatusCode::OK)]
-#[case::happy_path_some_fields_changed(json!({"display_name": "A plant 2", "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::OK)]
-#[case::moisture_threshold_greater_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": 100.1, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::moisture_threshold_lower_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": -0.1, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::moisture_threshold_incorrect_order(json!({"display_name": "A plant", "lower_threshold_perc": 50.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 30.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::missing_key(json!({"lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
-#[case::wrong_datatype(json!({"display_name": 1, "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY)]
+#[case::happy_path_no_fields_changed(json!({"display_name": "A plant", "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::OK, None)]
+#[case::happy_path_all_fields_changed(json!({"display_name": "A plant 2", "lower_threshold_perc": 31.0, "warning_threshold_perc": 41.0, "upper_threshold_perc": 51.0}), StatusCode::OK, None)]
+#[case::happy_path_some_fields_changed(json!({"display_name": "A plant 2", "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::OK, None)]
+#[case::moisture_threshold_greater_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": 100.1, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_threshold"))]
+#[case::moisture_threshold_lower_than_bounds(json!({"display_name": "A plant", "lower_threshold_perc": -0.1, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_threshold"))]
+#[case::moisture_threshold_incorrect_order(json!({"display_name": "A plant", "lower_threshold_perc": 50.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 30.0}), StatusCode::UNPROCESSABLE_ENTITY, Some("invalid_threshold"))]
+#[case::missing_key(json!({"lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, None)]
+#[case::wrong_datatype(json!({"display_name": 1, "lower_threshold_perc": 30.0, "warning_threshold_perc": 40.0, "upper_threshold_perc": 50.0}), StatusCode::UNPROCESSABLE_ENTITY, None)]
 #[sqlx::test(migrator = "MIGRATOR")]
 async fn test_update_plant(
     #[case] body: Value,
     #[case] expected_status_code: StatusCode,
+    #[case] expected_code: Option<&str>,
     #[ignore] pool: PgPool,
 ) -> Result<(), sqlx::Error> {
     let existing_display_name = "A plant";
@@ -174,6 +192,9 @@ async fn test_update_plant(
         .await;
 
     response.assert_status(expected_status_code);
+    if let Some(code) = expected_code {
+        assert_json_contains_code(&response, code);
+    }
     if response.status_code() == StatusCode::OK {
         response.assert_json_contains(&body);
     } else {
@@ -213,6 +234,7 @@ async fn test_update_plant_nonexistent_id(pool: PgPool) {
         .await;
 
     response.assert_status(StatusCode::NOT_FOUND);
+    assert_json_contains_code(&response, "plant_not_found");
 }
 
 /// Ensure that the archive status of a plant is changed when updated.
@@ -243,5 +265,8 @@ async fn test_update_plant_archive_status(
         } else {
             response.assert_json_contains(&json!({ "archived_at": null }));
         }
+    }
+    if expected_status_code == StatusCode::NOT_FOUND {
+        assert_json_contains_code(&response, "plant_not_found");
     }
 }
