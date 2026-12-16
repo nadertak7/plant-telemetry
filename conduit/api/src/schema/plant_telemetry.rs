@@ -2,7 +2,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use serde::Serialize;
 use serde::{self, Deserialize};
 
-use crate::error::plant_telemetry::PlantTelemetryReadError;
+use crate::error::plant_telemetry::PlantTelemetryError;
 use crate::schema::common::SortOrder;
 
 pub struct PlantTelemetryRecord {
@@ -73,7 +73,7 @@ pub struct PlantTelemetryReadParamsValidated {
 }
 
 impl TryFrom<PlantTelemetryReadParams> for PlantTelemetryReadParamsValidated {
-    type Error = PlantTelemetryReadError;
+    type Error = PlantTelemetryError;
 
     fn try_from(value: PlantTelemetryReadParams) -> Result<Self, Self::Error> {
         let now = Utc::now();
@@ -87,10 +87,10 @@ impl TryFrom<PlantTelemetryReadParams> for PlantTelemetryReadParamsValidated {
         };
 
         if from > to {
-            return Err(PlantTelemetryReadError::InvalidDateOrder { from, to });
+            return Err(PlantTelemetryError::InvalidDateOrder { from, to });
         }
         if to - from > TimeDelta::days(5) {
-            return Err(PlantTelemetryReadError::InvalidDateRange { from, to });
+            return Err(PlantTelemetryError::InvalidDateRange { from, to });
         };
 
         Ok(Self {

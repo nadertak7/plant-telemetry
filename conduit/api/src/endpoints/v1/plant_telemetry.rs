@@ -8,7 +8,7 @@ use axum::{
 
 use crate::{
     AppState, dao,
-    error::AppError,
+    error::{AppError, plant::PlantError},
     schema::plant_telemetry::{
         PlantTelemetryPlant, PlantTelemetryRead, PlantTelemetryReadParams,
         PlantTelemetryReadParamsValidated,
@@ -28,7 +28,7 @@ async fn read(
     let validated_params: PlantTelemetryReadParamsValidated = params.try_into()?;
     let plant = dao::plant::get_plant_by_id(plant_id, &state.db)
         .await?
-        .ok_or(AppError::NotFound("resource not found".to_string()))?;
+        .ok_or(PlantError::PlantNotFound { id: plant_id })?;
     let plant_detail = PlantTelemetryPlant {
         id: plant_id,
         display_name: plant.display_name,

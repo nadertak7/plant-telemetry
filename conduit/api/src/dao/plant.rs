@@ -1,7 +1,7 @@
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::{
-    error::plant::PlantMutateError,
+    error::plant::PlantError,
     schema::plant::{PlantCreate, PlantListParameters, PlantRecord, PlantUpdate},
 };
 
@@ -74,24 +74,21 @@ pub async fn get_plant_list(
         .await
 }
 
-fn handle_mutate_result<T>(result: Result<T, sqlx::Error>) -> Result<T, PlantMutateError> {
+fn handle_mutate_result<T>(result: Result<T, sqlx::Error>) -> Result<T, PlantError> {
     match result {
         Ok(v) => Ok(v),
         Err(e) => {
             if let Some(db_error) = e.as_database_error()
                 && db_error.constraint() == Some("ck_plant_lower_warning_upper_threshold_perc")
             {
-                return Err(PlantMutateError::InvalidThreshold);
+                return Err(PlantError::InvalidThreshold);
             };
-            Err(PlantMutateError::Database(e))
+            Err(PlantError::Database(e))
         }
     }
 }
 
-pub async fn create_plant(
-    payload: &PlantCreate,
-    db: &PgPool,
-) -> Result<PlantRecord, PlantMutateError> {
+pub async fn create_plant(payload: &PlantCreate, db: &PgPool) -> Result<PlantRecord, PlantError> {
     let result = sqlx::query_scalar!(
         r#"
         INSERT INTO
@@ -119,7 +116,7 @@ pub async fn update_plant(
     payload: &PlantUpdate,
     db: &PgPool,
     id: i32,
-) -> Result<PlantRecord, PlantMutateError> {
+) -> Result<PlantRecord, PlantError> {
     let result = sqlx::query!(
         r#"
         UPDATE
@@ -150,7 +147,7 @@ pub async fn update_plant(
     .await;
     let result = handle_mutate_result(result)?;
     if result.rows_affected() == 0 {
-        return Err(PlantMutateError::PlantNotFound { id });
+        return Err(PlantError::PlantNotFoundOrArchived { id });
     }
     get_plant_by_id(id, db)
         .await?

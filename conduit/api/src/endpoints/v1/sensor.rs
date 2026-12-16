@@ -8,6 +8,7 @@ use std::sync::Arc;
 use crate::AppState;
 use crate::dao;
 use crate::error::AppError;
+use crate::error::sensor::SensorError;
 use crate::schema::sensor::{
     SensorCreate, SensorListParameters, SensorRead, SensorRecord, SensorUpdate,
 };
@@ -25,7 +26,7 @@ async fn read(
 ) -> Result<Json<SensorRead>, AppError> {
     let sensor: SensorRecord = dao::sensor::get_sensor_by_id(id, &state.db)
         .await?
-        .ok_or(AppError::NotFound("resource not found".to_string()))?;
+        .ok_or(SensorError::SensorNotFound { id })?;
     Ok(Json(sensor.into()))
 }
 

@@ -6,6 +6,7 @@ use axum::{Router, routing::get};
 use std::sync::Arc;
 
 use crate::error::AppError;
+use crate::error::plant::PlantError;
 use crate::schema::plant::PlantCreate;
 use crate::schema::plant::PlantUpdate;
 use crate::schema::plant::{PlantListParameters, PlantRead, PlantRecord};
@@ -24,7 +25,7 @@ pub async fn read(
 ) -> Result<Json<PlantRead>, AppError> {
     let plant: PlantRecord = dao::plant::get_plant_by_id(id, &state.db)
         .await?
-        .ok_or(AppError::NotFound("resource not found".to_string()))?;
+        .ok_or(PlantError::PlantNotFound { id })?;
     Ok(Json(plant.into()))
 }
 

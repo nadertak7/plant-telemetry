@@ -1,7 +1,7 @@
 use sqlx::{PgPool, Postgres, QueryBuilder};
 
 use crate::{
-    error::sensor::SensorMutateError,
+    error::sensor::SensorError,
     schema::sensor::{SensorCreate, SensorListParameters, SensorRecord, SensorUpdate},
 };
 
@@ -80,32 +80,32 @@ fn handle_mutate_result<T>(
     dry_adc_in: u16,
     wet_adc_in: u16,
     plant_id_in: Option<i32>,
-) -> Result<T, SensorMutateError> {
+) -> Result<T, SensorError> {
     match result {
         Ok(v) => Ok(v),
         Err(e) => {
             if let Some(db_error) = e.as_database_error() {
                 match db_error.constraint() {
                     Some("ck_sensor_dry_adc_wet_adc") => {
-                        return Err(SensorMutateError::InvalidAdc {
+                        return Err(SensorError::InvalidAdc {
                             dry_adc: dry_adc_in,
                             wet_adc: wet_adc_in,
                         });
                     }
                     Some("ux_sensor_topic") => {
-                        return Err(SensorMutateError::DuplicateTopic {
+                        return Err(SensorError::DuplicateTopic {
                             topic: topic_in.into(),
                         });
                     }
                     Some("fk_sensor_plant") => {
                         if let Some(plant_id) = plant_id_in {
-                            return Err(SensorMutateError::PlantNotFound { id: plant_id });
+                            return Err(SensorError::PlantNotFound { id: plant_id });
                         }
                     }
                     _ => {}
                 }
             };
-            Err(SensorMutateError::Database(e))
+            Err(SensorError::Database(e))
         }
     }
 }
@@ -113,7 +113,7 @@ fn handle_mutate_result<T>(
 pub async fn create_sensor(
     payload: &SensorCreate,
     db: &PgPool,
-) -> Result<SensorRecord, SensorMutateError> {
+) -> Result<SensorRecord, SensorError> {
     let plant_id_in = payload.plant.as_ref().map(|plant| plant.id);
     let result = sqlx::query_scalar!(
         r#"
@@ -148,7 +148,7 @@ pub async fn update_sensor(
     payload: &SensorUpdate,
     id: i32,
     db: &PgPool,
-) -> Result<SensorRecord, SensorMutateError> {
+) -> Result<SensorRecord, SensorError> {
     let plant_id_in = payload.plant.as_ref().map(|plant| plant.id);
     let result = sqlx::query!(
         r#"
@@ -187,7 +187,7 @@ pub async fn update_sensor(
         plant_id_in,
     )?;
     if result.rows_affected() == 0 {
-        return Err(SensorMutateError::SensorNotFound { id });
+        return Err(SensorError::SensorNotFoundOrArchived { id });
     }
     get_sensor_by_id(id, db)
         .await?
