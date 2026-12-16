@@ -4,9 +4,12 @@ use axum::{
     response::{IntoResponse, Response},
 };
 
-use crate::error::{plant::PlantMutateError, sensor::SensorMutateError};
+use crate::error::{
+    plant::PlantMutateError, plant_telemetry::PlantTelemetryReadError, sensor::SensorMutateError,
+};
 
 pub mod plant;
+pub mod plant_telemetry;
 pub mod sensor;
 
 pub enum AppError {
@@ -23,7 +26,7 @@ impl IntoResponse for AppError {
             AppError::Unprocessable(msg) => (StatusCode::UNPROCESSABLE_ENTITY, msg),
             AppError::Conflict(msg) => (StatusCode::CONFLICT, msg),
             AppError::Internal(msg) => {
-                tracing::error!("Internal error: {msg}");
+                tracing::error!("internal error: {msg}");
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
                     "something went wrong".to_string(),
@@ -63,5 +66,11 @@ impl From<PlantMutateError> for AppError {
             PlantMutateError::InvalidThreshold => AppError::Unprocessable(err.to_string()),
             PlantMutateError::Database(_) => AppError::Internal(err.to_string()),
         }
+    }
+}
+
+impl From<PlantTelemetryReadError> for AppError {
+    fn from(err: PlantTelemetryReadError) -> Self {
+        AppError::Unprocessable(err.to_string())
     }
 }
