@@ -51,7 +51,13 @@ fn plant_with_telemetry_expected_json() -> Value {
 #[case::active_plant(ACTIVE_PLANT_ID, plant_id_1_expected_json())]
 #[case::archived_plant(ARCHIVED_PLANT_ID, archived_plant_expected_json())]
 #[case::plant_with_telemetry(PLANT_WITH_TELEMETRY_ID, plant_with_telemetry_expected_json())]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor", "plant_telemetry"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(
+        path = "fixtures/common",
+        scripts("plant", "sensor", "plant_telemetry")
+    )
+)]
 async fn test_view_plant(#[case] id: i32, #[case] expected_json: Value, #[ignore] pool: PgPool) {
     let response = common::server(pool).get(&format!("/v1/plant/{}", id)).await;
 
@@ -77,7 +83,13 @@ struct TestPlantListItem {
 #[case::name_partial_match(json!({"name": "Plant (with"}), vec![3, 4])]
 #[case::name_gibberish(json!({"name": "abcdefg"}), vec![])]
 #[case::combined_filters(json!({"name": "telemetry", "archived": true}), vec![4])]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor", "plant_telemetry"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(
+        path = "fixtures/common",
+        scripts("plant", "sensor", "plant_telemetry")
+    )
+)]
 async fn test_list_plant(
     #[case] params: Value,
     #[case] mut expected_ids: Vec<i32>,
@@ -209,7 +221,10 @@ async fn test_update_plant_nonexistent_id(pool: PgPool) {
 #[case::keep_active(ACTIVE_PLANT_ID, false, StatusCode::OK)]
 #[case::edit_archived(ARCHIVED_PLANT_ID, true, StatusCode::NOT_FOUND)]
 #[case::restore_archived(ARCHIVED_PLANT_ID, false, StatusCode::OK)]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant"))
+)]
 async fn test_update_plant_archive_status(
     #[case] id: i32,
     #[case] request_archive_state: bool,

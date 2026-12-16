@@ -72,7 +72,13 @@ fn archived_expected_json() -> Value {
 )]
 #[case::active_without_plant(ACTIVE_WITHOUT_PLANT_SENSOR_ID, no_plant_expected_json())]
 #[case::archived(ARCHIVED_SENSOR_ID, archived_expected_json())]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor", "plant_telemetry"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(
+        path = "fixtures/common",
+        scripts("plant", "sensor", "plant_telemetry")
+    )
+)]
 async fn test_view_sensor(#[case] id: i32, #[case] expected_json: Value, #[ignore] pool: PgPool) {
     let response = common::server(pool)
         .get(&format!("/v1/sensor/{}", id))
@@ -100,7 +106,10 @@ struct TestSensorListItem {
 #[case::topic_partial_match(json!({"topic": "sor/act"}), vec![1, 2, 3])]
 #[case::topic_gibberish(json!({"topic": "abcdefg"}), vec![])]
 #[case::combined_filters(json!({"topic": "archived", "archived": false}), vec![2])]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant", "sensor"))
+)]
 async fn test_list_sensor(
     #[case] params: Value,
     #[case] mut expected_ids: Vec<i32>,
@@ -128,7 +137,10 @@ async fn test_list_sensor(
 #[case::missing_key(json!({ "topic": "test", "dry_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY)]
 #[case::wrong_datatype(json!({ "topic": 1, "dry_adc": 500, "wet_adc": 100 }), StatusCode::UNPROCESSABLE_ENTITY)]
 #[case::non_existent_plant(json!({ "topic": "test", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 9999 } }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant"))
+)]
 async fn test_create_sensor(
     #[case] body: Value,
     #[case] expected_status_code: StatusCode,
@@ -169,7 +181,10 @@ async fn test_create_sensor_duplicate_topic(pool: PgPool) {
 #[case::missing_key(json!({ "topic": "sensor/update", "dry_adc": 500 }), StatusCode::UNPROCESSABLE_ENTITY)]
 #[case::wrong_datatype(json!({ "topic": 1, "dry_adc": 500, "wet_adc": 100 }), StatusCode::UNPROCESSABLE_ENTITY)]
 #[case::non_existent_plant(json!({ "topic": "sensor/update", "dry_adc": 500, "wet_adc": 100, "plant": { "id": 9999 } }), StatusCode::UNPROCESSABLE_ENTITY)]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant"))
+)]
 async fn test_update_sensor(
     #[case] body: Value,
     #[case] expected_status_code: StatusCode,
@@ -242,7 +257,10 @@ async fn test_update_sensor_nonexistent_sensor_id(pool: PgPool) {
 }
 
 /// Ensure that updating a sensor with another sensor's topic returns a conflict error.
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant", "sensor"))
+)]
 async fn test_update_sensor_with_existing_topic(pool: PgPool) {
     let response = common::server(pool)
         .put("/v1/sensor/2")
@@ -258,7 +276,10 @@ async fn test_update_sensor_with_existing_topic(pool: PgPool) {
 #[case::keep_active(ACTIVE_WITH_PLANT_SENSOR_ID, false, StatusCode::OK)]
 #[case::edit_archived(ARCHIVED_SENSOR_ID, true, StatusCode::NOT_FOUND)]
 #[case::restore_archived(ARCHIVED_SENSOR_ID, false, StatusCode::OK)]
-#[sqlx::test(migrator = "MIGRATOR", fixtures("plant", "sensor"))]
+#[sqlx::test(
+    migrator = "MIGRATOR",
+    fixtures(path = "fixtures/common", scripts("plant", "sensor"))
+)]
 async fn test_update_sensor_archive_status(
     #[case] id: i32,
     #[case] request_archive_state: bool,
