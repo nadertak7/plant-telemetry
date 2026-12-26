@@ -78,26 +78,6 @@ async fn insert_telemetry_reading(
     .await
 }
 
-/// Update a sensor record's last_active_at when a processable message is received.
-async fn update_sensor_last_active_at(
-    sensor: &Sensor,
-    transaction: &mut PgConnection,
-) -> Result<PgQueryResult, sqlx::Error> {
-    sqlx::query!(
-        r#"
-        UPDATE
-            sensor
-        SET
-            last_active_at = NOW()
-        WHERE
-            sensor.id = $1
-        "#,
-        sensor.id,
-    )
-    .execute(&mut *transaction)
-    .await
-}
-
 /// Attempt handling a message so that errors can be propagated to logs in [`handle_message`].
 async fn try_handle_message(
     topic: &str,
@@ -112,7 +92,6 @@ async fn try_handle_message(
     sensor.check_adc(payload.adc)?;
     let mut transaction = pool.begin().await?;
     insert_telemetry_reading(&sensor, &payload, &mut transaction).await?;
-    update_sensor_last_active_at(&sensor, &mut transaction).await?;
     transaction.commit().await?;
     Ok(())
 }

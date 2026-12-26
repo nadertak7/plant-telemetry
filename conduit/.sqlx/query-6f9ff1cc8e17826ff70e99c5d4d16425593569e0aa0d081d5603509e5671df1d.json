@@ -1,0 +1,103 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT\n            plant_telemetry.id,\n            plant_telemetry.adc,\n            plant_telemetry.moisture_perc,\n            plant_telemetry.recorded_at,\n            plant_telemetry.created_at,\n            plant_telemetry.sensor_id,\n            sensor.topic \"sensor_topic\"\n        FROM\n            plant_telemetry\n        INNER JOIN\n            sensor\n            ON sensor.id = plant_telemetry.sensor_id\n        WHERE\n            plant_telemetry.plant_id = $1\n            AND plant_telemetry.recorded_at BETWEEN $2 AND $3\n        ORDER BY\n            CASE WHEN $4 = 'ASC' THEN recorded_at END ASC,\n            CASE WHEN $4 = 'DESC' THEN recorded_at END DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plant_telemetry",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "adc",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plant_telemetry",
+            "name": "adc"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "moisture_perc",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "plant_telemetry",
+            "name": "moisture_perc"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "recorded_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "plant_telemetry",
+            "name": "recorded_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "created_at",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "plant_telemetry",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sensor_id",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "plant_telemetry",
+            "name": "sensor_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "sensor_topic",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sensor",
+            "name": "topic"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Timestamptz",
+        "Timestamptz",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6f9ff1cc8e17826ff70e99c5d4d16425593569e0aa0d081d5603509e5671df1d"
+}

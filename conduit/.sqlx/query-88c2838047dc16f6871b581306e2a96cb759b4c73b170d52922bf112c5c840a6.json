@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE\n            plant\n        SET\n            display_name = $2,\n            lower_threshold_perc = $3,\n            warning_threshold_perc = $4,\n            upper_threshold_perc = $5,\n            updated_at = NOW(),\n            archived_at = CASE\n                WHEN $6\n                THEN COALESCE(archived_at, NOW())\n                ELSE NULL\n            END\n            WHERE\n                id = $1\n                AND (archived_at IS NULL OR NOT $6)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Text",
+        "Float8",
+        "Float8",
+        "Float8",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "88c2838047dc16f6871b581306e2a96cb759b4c73b170d52922bf112c5c840a6"
+}

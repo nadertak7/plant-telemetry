@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                display_name,\n                lower_threshold_perc,\n                warning_threshold_perc,\n                upper_threshold_perc\n            FROM\n                plant\n            WHERE\n                plant.id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "plant",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "lower_threshold_perc",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "plant",
+            "name": "lower_threshold_perc"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "warning_threshold_perc",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "plant",
+            "name": "warning_threshold_perc"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "upper_threshold_perc",
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "plant",
+            "name": "upper_threshold_perc"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "b7422031b486f41d62ee1835ea4364333116e8d104e5f7da81e26ee4a33c99bf"
+}
