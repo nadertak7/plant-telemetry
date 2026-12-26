@@ -19,7 +19,7 @@ const PLANT_ID: i32 = 1;
 async fn test_get_plant_telemetry_response_shape(pool: PgPool) {
     let response = common::server(pool)
         .get(&format!("/v1/plant-telemetry/{}", PLANT_ID))
-        .add_query_params(&json!({"from": "1970-01-03T00:00:00Z", "to": "1970-01-03T00:00:00Z"}))
+        .add_query_params(json!({"from": "1970-01-03T00:00:00Z", "to": "1970-01-03T00:00:00Z"}))
         .await;
 
     response.assert_json(&json!([{
