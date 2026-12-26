@@ -63,7 +63,7 @@ async fn main() -> anyhow::Result<()> {
         }
     };
     let app = app(pool);
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:6767").await.unwrap();
-    axum::serve(listener, app).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:6767").await?;
+    axum::serve(listener, app).await?;
     Ok(())
 }
