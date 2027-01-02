@@ -29,6 +29,7 @@ def remove_unused_secrets(secrets: dict[str, str]) -> None:
     """
     for file in DECRYPTED_SECRETS_DIR.iterdir():
         if file.name not in secrets:
+            file.chmod(0o600)
             file.unlink()
 
 

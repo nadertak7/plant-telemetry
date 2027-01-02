@@ -20,10 +20,3 @@ pub async fn create_connection_pool(
 }
 
 pub static MIGRATOR: Migrator = sqlx::migrate!("../migrations");
-
-pub async fn run_migrations(pool: &Pool<Postgres>) -> anyhow::Result<()> {
-    MIGRATOR
-        .run(pool)
-        .await
-        .context("Failed to run migrations.")
-}
