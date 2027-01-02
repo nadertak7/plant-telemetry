@@ -23,8 +23,6 @@ services:
     secrets:
       - postgres_super_username
       - postgres_super_password
-      - postgres_appuser_username
-      - postgres_appuser_password
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -38,6 +36,22 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  database-init:
+    container_name: database-init
+    build:
+      context: ./conduit
+      args:
+        PACKAGE_NAME: "db_init"
+    secrets:
+      - source: postgres_superuser_database_url
+        target: postgres_database_url
+      - postgres_appuser_username
+      - postgres_appuser_password
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: on-failure
+
   consumer:
     container_name: consumer
     build:
@@ -47,14 +61,15 @@ services:
     environment:
       MQTT_HOST: broker
     secrets:
-      - postgres_database_url
+      - source: postgres_appuser_database_url
+        target: postgres_database_url
       - mqtt_username
       - mqtt_password
     depends_on:
       broker:
         condition: service_started
-      database:
-        condition: service_healthy
+      database-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   api:
@@ -64,7 +79,8 @@ services:
       args:
         PACKAGE_NAME: "api"
     secrets:
-      - postgres_database_url
+      - source: postgres_appuser_database_url
+        target: postgres_database_url
     depends_on:
       - consumer
     ports:
@@ -95,11 +111,13 @@ secrets:
     file: ./secrets/postgres_super_password
   postgres_super_username:
     file: ./secrets/postgres_super_username
-  postgres_database_url:
-    file: ./secrets/postgres_database_url
-  betterstack_auth_token:
-    file: ./secrets/betterstack_auth_token
+  postgres_superuser_database_url:
+    file: ./secrets/postgres_superuser_database_url
   postgres_appuser_password:
     file: ./secrets/postgres_appuser_password
   postgres_appuser_username:
     file: ./secrets/postgres_appuser_username
+  postgres_appuser_database_url:
+    file: ./secrets/postgres_appuser_database_url
+  betterstack_auth_token:
+    file: ./secrets/betterstack_auth_token

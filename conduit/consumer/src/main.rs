@@ -17,7 +17,6 @@ async fn try_setup() -> anyhow::Result<(MqttSettings, Pool<Postgres>)> {
     let database_settings = DatabaseSettings::new()?;
     let mqtt_settings = MqttSettings::new()?;
     let pool = db::create_connection_pool(&database_settings).await?;
-    db::run_migrations(&pool).await?;
     Ok((mqtt_settings, pool))
 }
 

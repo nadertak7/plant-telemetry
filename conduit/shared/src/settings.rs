@@ -73,7 +73,7 @@ impl Settings for MqttSettings {
 }
 
 /// Read the value of a secret file stored in /run/secrets/
-fn read_secret(name: &str) -> anyhow::Result<String> {
+pub fn read_secret(name: &str) -> anyhow::Result<String> {
     let secret_filepath = Path::new("/run/secrets").join(name);
     fs::read_to_string(&secret_filepath).with_context(|| {
         format!(
